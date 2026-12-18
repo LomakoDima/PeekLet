@@ -1,0 +1,108 @@
+<Window x:Class="PeekLet.Views.ImageWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:PeekLet.Controls"
+        Title="PeekLet" Icon="pack://application:,,,/Assets/PeekLet.ico" Width="640" Height="420" MinWidth="480" MinHeight="300"
+        WindowStyle="None" ResizeMode="CanResize" ShowInTaskbar="False" ShowActivated="True" AllowDrop="True"
+        Background="{StaticResource ImageSurfaceBrush}" UseLayoutRounding="True" SnapsToDevicePixels="False"
+        FontFamily="{StaticResource PlayerTextFont}" Foreground="{StaticResource PlayerTextBrush}"
+        TextOptions.TextFormattingMode="Ideal"
+        PreviewKeyDown="Window_PreviewKeyDown" PreviewMouseMove="Window_PreviewMouseMove"
+        Drop="Window_Drop" DragOver="Window_DragOver">
+    <!-- Rounded corners and the shadow come from Windows (WindowBackdrop.ApplyRounded). The picture fills the window; the
+         controls float over it as frosted glass and step aside when the pointer rests. -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="5" GlassFrameThickness="1" CornerRadius="0"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Grid x:Name="Root" ClipToBounds="True">
+        <controls:ImageViewport x:Name="Viewport" />
+
+        <!-- Busy ring, only for pictures that take a moment. -->
+        <Grid x:Name="BusyHost" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False">
+            <Ellipse Width="34" Height="34" Stroke="#22FFFFFF" StrokeThickness="2.5" />
+            <Ellipse x:Name="Spinner" Width="34" Height="34" Stroke="{Binding (controls:PlayerAccent.Brush), RelativeSource={RelativeSource Self}}"
+                     StrokeThickness="2.5" StrokeDashArray="9 18" StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5">
+                <Ellipse.RenderTransform>
+                    <RotateTransform x:Name="SpinnerRotation" />
+                </Ellipse.RenderTransform>
+            </Ellipse>
+        </Grid>
+
+        <!-- Why a picture can't be shown. -->
+        <controls:FrostedPanel x:Name="ProblemPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="22,14"
+                               CornerRadius="14" Visibility="Collapsed">
+            <StackPanel>
+                <TextBlock x:Name="ProblemTitle" Style="{StaticResource GlassTitleStyle}" FontSize="14" HorizontalAlignment="Center" />
+                <TextBlock x:Name="ProblemText" Style="{StaticResource GlassSubtitleStyle}" Margin="0,4,0,0" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="380" />
+            </StackPanel>
+        </controls:FrostedPanel>
+
+        <!-- Everything that floats: fades as one when the pointer rests. -->
+        <Grid x:Name="Chrome">
+            <controls:FrostedPanel x:Name="TopPanel" VerticalAlignment="Top" HorizontalAlignment="Stretch" MaxWidth="760"
+                                   Margin="12,12,12,0" Padding="14,5,6,5" CornerRadius="16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock x:Name="TitleText" Style="{StaticResource GlassTitleStyle}" />
+                        <TextBlock x:Name="SubtitleText" Style="{StaticResource GlassSubtitleStyle}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="PinButton" Style="{StaticResource DockButtonStyle}" Content="&#xE718;" Click="Pin_Click" ToolTip="Keep above other windows (P)" AutomationProperties.Name="Keep above other windows" />
+                        <Button x:Name="InfoButton" Style="{StaticResource DockButtonStyle}" Content="&#xE946;" Click="Info_Click" ToolTip="Details (I)" AutomationProperties.Name="Details" />
+                        <Button Style="{StaticResource DockButtonStyle}" Content="&#xE8BB;" FontSize="11" Click="Close_Click" ToolTip="Close (Esc)" AutomationProperties.Name="Close" />
+                    </StackPanel>
+                </Grid>
+            </controls:FrostedPanel>
+
+            <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="12,0,12,12">
+                <!-- Neighbouring pictures, on demand. -->
+                <controls:FrostedPanel x:Name="StripPanel" HorizontalAlignment="Center" Padding="8" CornerRadius="16" Margin="0,0,0,8" Visibility="Collapsed">
+                    <ScrollViewer x:Name="StripScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PanningMode="HorizontalOnly" Focusable="False">
+                        <StackPanel x:Name="StripItems" Orientation="Horizontal" />
+                    </ScrollViewer>
+                </controls:FrostedPanel>
+
+                <controls:FrostedPanel x:Name="Dock" HorizontalAlignment="Center" Padding="8,5" CornerRadius="18">
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="PreviousButton" Style="{StaticResource DockButtonStyle}" Content="&#xE76B;" Click="Previous_Click" ToolTip="Previous (Left)" AutomationProperties.Name="Previous picture" />
+                        <Button x:Name="NextButton" Style="{StaticResource DockButtonStyle}" Content="&#xE76C;" Click="Next_Click" ToolTip="Next (Right)" AutomationProperties.Name="Next picture" />
+                        <Rectangle Style="{StaticResource DockSeparatorStyle}" />
+                        <Button Style="{StaticResource DockButtonStyle}" Content="&#xE71F;" Click="ZoomOut_Click" ToolTip="Zoom out (-)" AutomationProperties.Name="Zoom out" />
+                        <Button x:Name="ZoomButton" Style="{StaticResource DockTextButtonStyle}" MinWidth="52" Content="100%" Click="ZoomLabel_Click" ToolTip="Fit / actual size (double-click the picture)" AutomationProperties.Name="Zoom level" />
+                        <Button Style="{StaticResource DockButtonStyle}" Content="&#xE8A3;" Click="ZoomIn_Click" ToolTip="Zoom in (+)" AutomationProperties.Name="Zoom in" />
+                        <Rectangle Style="{StaticResource DockSeparatorStyle}" />
+                        <Button x:Name="FitButton" Style="{StaticResource DockButtonStyle}" Click="Fit_Click" ToolTip="Fit to window (0)" AutomationProperties.Name="Fit to window">
+                            <Path Style="{StaticResource DockGlyphStyle}" Data="{StaticResource FitGlyphGeometry}" />
+                        </Button>
+                        <Button x:Name="ActualButton" Style="{StaticResource DockTextButtonStyle}" Content="1:1" MinWidth="32" Padding="4,0" Click="Actual_Click" ToolTip="Original size (1)" AutomationProperties.Name="Original size" />
+                        <Button Style="{StaticResource DockButtonStyle}" Content="&#xE7AD;" Click="Rotate_Click" ToolTip="Rotate (R)" AutomationProperties.Name="Rotate" />
+                        <Rectangle x:Name="AnimationSeparator" Style="{StaticResource DockSeparatorStyle}" Visibility="Collapsed" />
+                        <Button x:Name="PlayButton" Style="{StaticResource DockButtonStyle}" Content="&#xE769;" Visibility="Collapsed" Click="PlayAnimation_Click" ToolTip="Play / pause the animation (K)" AutomationProperties.Name="Play or pause animation" />
+                        <Rectangle Style="{StaticResource DockSeparatorStyle}" />
+                        <Button x:Name="StripButton" Style="{StaticResource DockButtonStyle}" Click="Strip_Click" ToolTip="Pictures in this folder (T)" AutomationProperties.Name="Pictures in this folder">
+                            <Path Style="{StaticResource DockGlyphStyle}" Data="{StaticResource StripGlyphGeometry}" />
+                        </Button>
+                        <Button x:Name="FullscreenButton" Style="{StaticResource DockButtonStyle}" Content="&#xE740;" Click="Fullscreen_Click" ToolTip="Full screen (F)" AutomationProperties.Name="Full screen" />
+                    </StackPanel>
+                </controls:FrostedPanel>
+            </StackPanel>
+        </Grid>
+
+        <!-- Details card: stays until closed. -->
+        <controls:FrostedPanel x:Name="InfoPanel" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12,70,12,0" Width="300"
+                               Padding="16,12,16,14" CornerRadius="16" Visibility="Collapsed">
+            <Grid x:Name="InfoGrid">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+            </Grid>
+        </controls:FrostedPanel>
+    </Grid>
+</Window>

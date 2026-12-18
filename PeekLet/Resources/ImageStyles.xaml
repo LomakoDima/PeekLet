@@ -1,0 +1,108 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:PeekLet.Controls">
+
+    <!-- The picture is the interface: the surface behind it is a neutral near-black that colours nothing. -->
+    <SolidColorBrush x:Key="ImageSurfaceBrush" Color="#FF111113" />
+    <SolidColorBrush x:Key="GlassTintBrush" Color="#A60F1013" />
+
+    <LinearGradientBrush x:Key="GlassRimBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#3DFFFFFF" Offset="0" />
+        <GradientStop Color="#14FFFFFF" Offset="0.5" />
+        <GradientStop Color="#0FFFFFFF" Offset="1" />
+    </LinearGradientBrush>
+
+    <Style TargetType="{x:Type controls:FrostedPanel}">
+        <Setter Property="Foreground" Value="{StaticResource PlayerTextBrush}" />
+        <Setter Property="Padding" Value="6" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:FrostedPanel}">
+                    <Grid>
+                        <Grid x:Name="PART_Clip" IsHitTestVisible="False">
+                            <!-- What lies behind, blurred. It reaches beyond the panel and is clipped back to its shape. -->
+                            <Border x:Name="PART_Backdrop" Margin="-40">
+                                <Border.Effect>
+                                    <BlurEffect Radius="28" KernelType="Gaussian" RenderingBias="Performance" />
+                                </Border.Effect>
+                            </Border>
+                            <Border Background="{StaticResource GlassTintBrush}" />
+                            <Border Background="{TemplateBinding Wash}" Opacity="0.5" />
+                            <Border>
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#16FFFFFF" Offset="0" />
+                                        <GradientStop Color="#00FFFFFF" Offset="0.6" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                        </Grid>
+                        <Border BorderBrush="{StaticResource GlassRimBrush}" BorderThickness="1" CornerRadius="{TemplateBinding CornerRadius}" IsHitTestVisible="False" />
+                        <ContentPresenter Margin="{TemplateBinding Padding}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A line glyph (stroke only) that follows the button's foreground colour. -->
+    <Style x:Key="DockGlyphStyle" TargetType="Path">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Stretch" Value="None" />
+        <Setter Property="StrokeThickness" Value="1.5" />
+        <Setter Property="StrokeLineJoin" Value="Round" />
+        <Setter Property="StrokeStartLineCap" Value="Round" />
+        <Setter Property="StrokeEndLineCap" Value="Round" />
+        <Setter Property="Fill" Value="Transparent" />
+        <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+    </Style>
+
+    <Geometry x:Key="FitGlyphGeometry">M1.5,5.5 V1.5 H5.5 M10.5,1.5 H14.5 V5.5 M14.5,10.5 V14.5 H10.5 M5.5,14.5 H1.5 V10.5</Geometry>
+    <Geometry x:Key="StripGlyphGeometry">M1.5,4.5 H4.5 V11.5 H1.5 Z M6.5,2.5 H9.5 V13.5 H6.5 Z M11.5,4.5 H14.5 V11.5 H11.5 Z</Geometry>
+
+    <!-- Buttons on the glass: the player's round-plate buttons, a little smaller. Tag="on" lights a toggle in the accent. -->
+    <Style x:Key="DockButtonStyle" TargetType="Button" BasedOn="{StaticResource TransportButtonStyle}">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="FontSize" Value="14" />
+        <Style.Triggers>
+            <Trigger Property="Tag" Value="on">
+                <Setter Property="Foreground" Value="{Binding (controls:PlayerAccent.Brush), RelativeSource={RelativeSource Self}}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- The zoom readout and the 1:1 label: text on the same plate. -->
+    <Style x:Key="DockTextButtonStyle" TargetType="Button" BasedOn="{StaticResource DockButtonStyle}">
+        <Setter Property="Width" Value="Auto" />
+        <Setter Property="MinWidth" Value="40" />
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="8,0" />
+    </Style>
+
+    <Style x:Key="DockSeparatorStyle" TargetType="Rectangle">
+        <Setter Property="Width" Value="1" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Margin" Value="5,0" />
+        <Setter Property="Fill" Value="#26FFFFFF" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+
+    <Style x:Key="GlassTitleStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource PlayerDisplayFont}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource PlayerTextBrush}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <Style x:Key="GlassSubtitleStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource PlayerTextFont}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{StaticResource PlayerSecondaryTextBrush}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+</ResourceDictionary>

@@ -1,0 +1,91 @@
+<Window x:Class="PeekLet.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:PeekLet.Controls"
+        Title="PeekLet Settings" Icon="pack://application:,,,/Assets/PeekLet.ico"
+        Width="520" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource SettingsWindowBrush}"
+        FontFamily="{StaticResource SettingsTextFont}" FontSize="14" UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display" Foreground="{DynamicResource SettingsTextBrush}">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="48" ResizeBorderThickness="0" GlassFrameThickness="-1" CornerRadius="0"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0">
+            <Image Source="pack://application:,,,/Assets/PeekLet.ico" Width="18" Height="18" VerticalAlignment="Center"
+                   RenderOptions.BitmapScalingMode="HighQuality" />
+            <TextBlock Text="PeekLet" FontFamily="{StaticResource SettingsDisplayFont}" FontSize="14" FontWeight="SemiBold"
+                       VerticalAlignment="Center" Margin="10,0,0,1" />
+            <TextBlock Text="Settings" FontSize="14" Foreground="{DynamicResource SettingsTertiaryTextBrush}"
+                       VerticalAlignment="Center" Margin="6,0,0,1" />
+        </StackPanel>
+        <Button x:Name="CloseButton" Style="{StaticResource SettingsCloseButtonStyle}" HorizontalAlignment="Right"
+                VerticalAlignment="Top" Click="Close_Click" AutomationProperties.Name="Close">
+            <TextBlock FontFamily="Segoe Fluent Icons" FontSize="10" Text="&#xE8BB;" />
+        </Button>
+
+        <StackPanel Grid.Row="1" Margin="20,4,20,22">
+            <TextBlock Text="Opening a preview" Style="{StaticResource SettingsSectionHeaderStyle}" Margin="2,4,0,8" />
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <StackPanel>
+                    <controls:SettingRow Title="Space in Explorer"
+                                         Description="Press Space on a selected audio file. Auto leaves Space to QuickLook while it is running.">
+                        <controls:Segmented x:Name="SpaceChoice" DisplayMemberPath="Label" SelectionChanged="SpaceChoice_SelectionChanged"
+                                            AutomationProperties.Name="Space in Explorer" />
+                    </controls:SettingRow>
+                    <Border Style="{StaticResource SettingsDividerStyle}" />
+                    <controls:SettingRow Title="Alternative key"
+                                         Description="Works the same way, for when Space belongs to another app. Click it, then press the keys.">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="HotkeyButton" Style="{StaticResource SettingsButtonStyle}" MinWidth="130"
+                                    Click="Hotkey_Click" PreviewKeyDown="Hotkey_PreviewKeyDown" LostKeyboardFocus="Hotkey_LostFocus"
+                                    AutomationProperties.Name="Alternative key" />
+                            <Button x:Name="HotkeyClear" Style="{StaticResource SettingsButtonStyle}" MinWidth="0" Margin="8,0,0,0"
+                                    Padding="10,6" Click="HotkeyClear_Click" ToolTip="Turn the alternative key off"
+                                    AutomationProperties.Name="Turn the alternative key off">
+                                <TextBlock FontFamily="Segoe Fluent Icons" FontSize="12" Text="&#xE711;" />
+                            </Button>
+                        </StackPanel>
+                    </controls:SettingRow>
+                </StackPanel>
+            </Border>
+            <TextBlock x:Name="QuickLookNote" Style="{StaticResource SettingsCaptionTextStyle}" Margin="4,8,0,0"
+                       Foreground="{DynamicResource SettingsTertiaryTextBrush}" />
+
+            <TextBlock Text="Playback" Style="{StaticResource SettingsSectionHeaderStyle}" />
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <StackPanel>
+                    <controls:SettingRow Title="Start playing at once" Description="Playback begins as soon as the preview opens.">
+                        <CheckBox Style="{StaticResource SettingsSwitchStyle}" IsChecked="{Binding AutoPlay, Mode=TwoWay}"
+                                  AutomationProperties.Name="Start playing at once" />
+                    </controls:SettingRow>
+                    <Border Style="{StaticResource SettingsDividerStyle}" />
+                    <controls:SettingRow Title="Live spectrum" Description="Bars next to the format that move with the sound being played.">
+                        <CheckBox Style="{StaticResource SettingsSwitchStyle}" IsChecked="{Binding LiveVisualization, Mode=TwoWay}"
+                                  AutomationProperties.Name="Live spectrum" />
+                    </controls:SettingRow>
+                    <Border Style="{StaticResource SettingsDividerStyle}" />
+                    <controls:SettingRow Title="Keep above other windows" Description="The preview stays in front when you click back into Explorer.">
+                        <CheckBox Style="{StaticResource SettingsSwitchStyle}" IsChecked="{Binding KeepOnTop, Mode=TwoWay}"
+                                  AutomationProperties.Name="Keep above other windows" />
+                    </controls:SettingRow>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="System" Style="{StaticResource SettingsSectionHeaderStyle}" />
+            <Border Style="{StaticResource SettingsCardStyle}">
+                <controls:SettingRow Title="Start with Windows" Description="PeekLet waits in the notification area, ready for the next Space.">
+                    <CheckBox x:Name="AutostartSwitch" Style="{StaticResource SettingsSwitchStyle}" Click="Autostart_Click"
+                              AutomationProperties.Name="Start with Windows" />
+                </controls:SettingRow>
+            </Border>
+        </StackPanel>
+    </Grid>
+</Window>

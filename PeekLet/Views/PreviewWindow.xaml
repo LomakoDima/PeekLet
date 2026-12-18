@@ -1,0 +1,238 @@
+<Window x:Class="PeekLet.Views.PreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:PeekLet.Controls"
+        Title="PeekLet" Icon="pack://application:,,,/Assets/PeekLet.ico" Width="440" Height="230"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="True" AllowDrop="True"
+        Background="Transparent" UseLayoutRounding="True" SnapsToDevicePixels="False"
+        FontFamily="{StaticResource PlayerTextFont}" Foreground="{StaticResource PlayerTextBrush}"
+        TextOptions.TextFormattingMode="Ideal"
+        MouseLeftButtonDown="Window_MouseLeftButtonDown" MouseWheel="Window_MouseWheel"
+        PreviewKeyDown="Window_PreviewKeyDown" Drop="Window_Drop" DragOver="Window_DragOver">
+    <!-- The material and the rounded corners come from Windows (WindowBackdrop); the app draws everything on top. The
+         window is 440 x 230 DIPs, the size the whole layout is built for. -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="0" GlassFrameThickness="-1" CornerRadius="0"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Grid x:Name="Root" ClipToBounds="True">
+        <!-- A dark tint over the glass: translucent where Windows supplies the blur (the code makes it opaque where it
+             doesn't), so the player stays legible on any wallpaper. -->
+        <Border x:Name="Surface" Background="{StaticResource PlayerSurfaceBrush}" />
+
+        <!-- Ambient light: the cover itself, blurred far past recognition, glowing out from behind the cover and dying
+             away before the text. Two layers, so a new cover can dissolve over the old one. Cached: re-blurred only when
+             the cover changes. -->
+        <Grid IsHitTestVisible="False">
+            <Grid.CacheMode>
+                <BitmapCache />
+            </Grid.CacheMode>
+            <Grid x:Name="Ambient" IsHitTestVisible="False" Opacity="0.6">
+                <Grid.OpacityMask>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#FF000000" Offset="0" />
+                        <GradientStop Color="#C0000000" Offset="0.3" />
+                        <GradientStop Color="#30000000" Offset="0.56" />
+                        <GradientStop Color="#00000000" Offset="0.82" />
+                    </LinearGradientBrush>
+                </Grid.OpacityMask>
+                <Grid.Effect>
+                    <BlurEffect Radius="42" KernelType="Gaussian" RenderingBias="Performance" />
+                </Grid.Effect>
+                <Image x:Name="AmbientPrevious" Stretch="UniformToFill" Width="270" Height="270"
+                       HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-60,-50,0,0" />
+                <Image x:Name="AmbientCurrent" Stretch="UniformToFill" Width="270" Height="270"
+                       HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-60,-50,0,0" />
+            </Grid>
+        </Grid>
+        <!-- Colour wash from the cover's palette: carries the hue under the text at a darkness the palette controls. -->
+        <Border x:Name="Glow" IsHitTestVisible="False" Opacity="0.55" />
+        <!-- A floor of shade under the timeline, so the time labels hold their contrast. -->
+        <Border IsHitTestVisible="False">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#00131317" Offset="0.55" />
+                    <GradientStop Color="#80131317" Offset="1" />
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+        <!-- The edge: a hairline that catches light along the top and fades down the sides. -->
+        <Border CornerRadius="8" BorderThickness="1" IsHitTestVisible="False">
+            <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#38FFFFFF" Offset="0" />
+                    <GradientStop Color="#0DFFFFFF" Offset="0.45" />
+                    <GradientStop Color="#14FFFFFF" Offset="1" />
+                </LinearGradientBrush>
+            </Border.BorderBrush>
+        </Border>
+
+        <Grid x:Name="Layout" Margin="18">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="14" />
+                <RowDefinition Height="26" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="148" />
+                <ColumnDefinition Width="18" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- The cover: the largest thing in the player, lifted off the card by its own shadow. A click plays or pauses. -->
+            <Grid x:Name="ArtworkFrame" Cursor="Hand" Background="Transparent" MouseLeftButtonUp="Artwork_MouseLeftButtonUp">
+                <Grid IsHitTestVisible="False">
+                    <Grid.CacheMode>
+                        <BitmapCache />
+                    </Grid.CacheMode>
+                    <Border CornerRadius="12" Background="#FF1E1E23">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="22" ShadowDepth="6" Direction="270" Opacity="0.55" Color="Black"
+                                              RenderingBias="Performance" />
+                        </Border.Effect>
+                    </Border>
+                </Grid>
+                <Grid IsHitTestVisible="False">
+                    <Grid.Clip>
+                        <RectangleGeometry Rect="0,0,148,148" RadiusX="12" RadiusY="12" />
+                    </Grid.Clip>
+                    <Image x:Name="ArtworkPrevious" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <Image x:Name="ArtworkCurrent" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"
+                           AutomationProperties.Name="Cover" />
+                </Grid>
+                <!-- A hairline inside the edge keeps a dark cover from melting into the card. -->
+                <Border CornerRadius="12" BorderThickness="1" BorderBrush="#1CFFFFFF" IsHitTestVisible="False" />
+            </Grid>
+
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="18" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Status: a dot that takes the accent while playing, and the file's format. With the live view on,
+                     the spectrum sits at the other end of the line. -->
+                <Grid VerticalAlignment="Center" Margin="0,0,24,0">
+                    <StackPanel Orientation="Horizontal" Background="Transparent">
+                        <Ellipse Width="6" Height="6" Margin="0,0,7,0" VerticalAlignment="Center">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="{StaticResource PlayerTertiaryTextBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                            <Setter Property="Fill" Value="{Binding (controls:PlayerAccent.Brush), RelativeSource={RelativeSource Self}}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock Text="{Binding Format}" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="138">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{StaticResource PlayerTertiaryTextBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                            <Setter Property="Foreground" Value="{Binding (controls:PlayerAccent.Brush), RelativeSource={RelativeSource Self}}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                    <controls:SpectrumMeter x:Name="Spectrum" Width="44" Height="14" HorizontalAlignment="Right"
+                                            VerticalAlignment="Center" Opacity="0.9" Visibility="Collapsed"
+                                            Brush="{Binding (controls:PlayerAccent.Brush), RelativeSource={RelativeSource Self}}" />
+                </Grid>
+
+                <!-- Title over up to two lines (long ones are cut with an ellipsis and shown whole in the tooltip), then
+                     the artist, or what is wrong with the file. -->
+                <StackPanel x:Name="TrackText" Grid.Row="1" Margin="0,7,0,0">
+                    <TextBlock Text="{Binding Title}" ToolTip="{Binding Title}"
+                               FontFamily="{StaticResource PlayerDisplayFont}" FontSize="18" FontWeight="SemiBold"
+                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                               LineHeight="22" LineStackingStrategy="BlockLineHeight" MaxHeight="44" />
+                    <TextBlock Text="{Binding Subtitle}" ToolTip="{Binding Subtitle}" FontSize="13" Margin="0,3,0,0"
+                               TextTrimming="CharacterEllipsis" Foreground="{StaticResource PlayerSecondaryTextBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasMessage}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding Message}" FontSize="12.5" Margin="0,3,0,0" TextWrapping="Wrap" MaxHeight="34"
+                               TextTrimming="CharacterEllipsis" Foreground="#FFFFB4A8">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasMessage}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+
+                <Grid x:Name="TransportControls" Grid.Row="3" Margin="-7,0,-7,-3">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource TransportButtonStyle}" Click="Previous_Click" IsEnabled="{Binding CanPrevious}"
+                                ToolTip="Previous file" ToolTipService.ShowOnDisabled="False" AutomationProperties.Name="Previous file">
+                            <Path Style="{StaticResource PlayerGlyphStyle}" Data="{StaticResource PreviousGlyphGeometry}" />
+                        </Button>
+                        <Button Style="{StaticResource PlayButtonStyle}" Click="PlayPause_Click" Margin="4,0" IsEnabled="{Binding CanPlay}"
+                                ToolTip="{Binding PlayPauseDescription}" AutomationProperties.Name="{Binding PlayPauseDescription}">
+                            <!-- Both glyphs are always here; the window swaps them with a small pop. The play triangle
+                                 sits a hair right of centre, where the eye expects it. -->
+                            <Grid Width="14" Height="14">
+                                <Path x:Name="PlayGlyph" Style="{StaticResource PlayerGlyphStyle}"
+                                      Data="{StaticResource PlayGlyphGeometry}" Margin="1,0,-1,0" />
+                                <Path x:Name="PauseGlyph" Style="{StaticResource PlayerGlyphStyle}"
+                                      Data="{StaticResource PauseGlyphGeometry}" Opacity="0" />
+                            </Grid>
+                        </Button>
+                        <Button Style="{StaticResource TransportButtonStyle}" Click="Next_Click" IsEnabled="{Binding CanNext}"
+                                ToolTip="Next file" ToolTipService.ShowOnDisabled="False" AutomationProperties.Name="Next file">
+                            <Path Style="{StaticResource PlayerGlyphStyle}" Data="{StaticResource NextGlyphGeometry}" />
+                        </Button>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Style="{StaticResource TransportButtonStyle}" Width="32" Click="Mute_Click"
+                                Foreground="{StaticResource PlayerSecondaryTextBrush}" ToolTip="{Binding VolumeDescription}"
+                                AutomationProperties.Name="Mute">
+                            <TextBlock FontFamily="Segoe Fluent Icons" FontSize="16" Text="{Binding VolumeIcon}" />
+                        </Button>
+                        <Slider x:Name="VolumeSlider" Style="{StaticResource VolumeSliderStyle}" Width="64" Margin="0,0,7,0"
+                                Value="{Binding Volume, Mode=TwoWay}" AutomationProperties.Name="Volume" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
+            <!-- The timeline runs under everything, cover included: the time so far, the waveform, the length. -->
+            <Grid x:Name="Timeline" Grid.Row="2" Grid.ColumnSpan="3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" MinWidth="32" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" MinWidth="32" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding CurrentTime}" Style="{StaticResource TimeLabelStyle}" />
+                <controls:WaveformScrubber x:Name="Scrubber" Grid.Column="1" Margin="10,0" Height="26"
+                                           Accent="{Binding (controls:PlayerAccent.Brush), RelativeSource={RelativeSource Self}}"
+                                           TrackBrush="{StaticResource PlayerTrackBrush}" />
+                <TextBlock Grid.Column="2" Text="{Binding TotalTime}" Style="{StaticResource TimeLabelStyle}" TextAlignment="Right" />
+            </Grid>
+        </Grid>
+
+        <Button x:Name="CloseButton" Style="{StaticResource ChromeButtonStyle}" Content="&#xE8BB;" Click="Close_Click"
+                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0" ToolTip="Close (Esc)"
+                AutomationProperties.Name="Close" />
+    </Grid>
+</Window>
