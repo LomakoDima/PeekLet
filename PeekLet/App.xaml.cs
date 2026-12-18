@@ -24,6 +24,8 @@ public partial class App : Application
     private ImageWindow? _imageWindow;
     private PreviewController? _audio;
     private ImagePreviewController? _images;
+    private VideoWindow? _videoWindow;
+    private VideoPreviewController? _videos;
     private PreviewHub? _hub;
     private TrayHost? _tray;
     private KeyboardHook? _hook;
@@ -66,9 +68,12 @@ public partial class App : Application
         _imageWindow = new ImageWindow();
         _audio = new PreviewController(_window, _settings);
         _images = new ImagePreviewController(_imageWindow, _settings);
-        _hub = new PreviewHub([_audio, _images]);
+        _videoWindow = new VideoWindow();
+        _videos = new VideoPreviewController(_videoWindow, _settings);
+        _hub = new PreviewHub([_audio, _images, _videos]);
         _audio.FileDropped += path => _hub.Open(path, IntPtr.Zero, Stopwatch.GetTimestamp());
         _images.FileDropped += path => _hub.Open(path, IntPtr.Zero, Stopwatch.GetTimestamp());
+        _videos.FileDropped += path => _hub.Open(path, IntPtr.Zero, Stopwatch.GetTimestamp());
 
         _tray = new TrayHost(windowName, "PeekLet");
         _tray.AutostartState = () => StartupRegistration.IsEnabled;
@@ -100,6 +105,8 @@ public partial class App : Application
         {
             _window.WarmUp();
             Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () => _imageWindow.WarmUp());
+            // Only the window is warmed: LibVLC itself loads with the first video, so it costs nothing until then.
+            Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () => _videoWindow.WarmUp());
             Task.Run(async () =>
             {
                 TrackInfoLoader.WarmUp();

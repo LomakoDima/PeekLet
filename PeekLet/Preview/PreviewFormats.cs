@@ -1,6 +1,7 @@
 using System.IO;
 using PeekLet.Audio;
 using PeekLet.Images;
+using PeekLet.Video;
 
 namespace PeekLet.Preview;
 
@@ -8,7 +9,7 @@ namespace PeekLet.Preview;
 // command line before any module exists.
 internal static class PreviewFormats
 {
-    public static bool IsSupported(string? path) => AudioFormats.IsSupported(path) || ImageFormats.IsSupported(path);
+    public static bool IsSupported(string? path) => AudioFormats.IsSupported(path) || ImageFormats.IsSupported(path) || VideoFormats.IsSupported(path);
 
     public static string DialogFilter
     {
@@ -16,7 +17,8 @@ internal static class PreviewFormats
         {
             var audio = string.Join(';', AudioFormats.Extensions.Select(e => "*" + e));
             var images = string.Join(';', ImageFormats.Extensions.Select(e => "*" + e));
-            return $"Audio and images|{audio};{images}|Audio files|{audio}|Images|{images}|All files|*.*";
+            var videos = string.Join(';', VideoFormats.Extensions.Select(e => "*" + e));
+            return $"Audio, images and video|{audio};{images};{videos}|Audio files|{audio}|Images|{images}|Videos|{videos}|All files|*.*";
         }
     }
 }

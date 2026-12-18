@@ -30,6 +30,9 @@ public sealed class AppSettings : INotifyPropertyChanged
     private double _volume = 0.8;
     private bool _imagePinned;
     private bool _imageStripOpen;
+    private bool _videoPinned;
+    private double _videoVolume = 0.8;
+    private bool _videoMuted;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -48,6 +51,10 @@ public sealed class AppSettings : INotifyPropertyChanged
     // Image viewer: stay above other windows, and the strip of neighbouring pictures. Both follow the buttons in the window.
     public bool ImagePinned { get => _imagePinned; set => Set(ref _imagePinned, value); }
     public bool ImageStripOpen { get => _imageStripOpen; set => Set(ref _imageStripOpen, value); }
+    // Video viewer: stay above other windows, and its own volume (videos are often louder or quieter than music).
+    public bool VideoPinned { get => _videoPinned; set => Set(ref _videoPinned, value); }
+    public double VideoVolume { get => _videoVolume; set => Set(ref _videoVolume, double.IsFinite(value) ? Math.Clamp(value, 0, 1) : 0.8); }
+    public bool VideoMuted { get => _videoMuted; set => Set(ref _videoMuted, value); }
     public double Volume { get => _volume; set => Set(ref _volume, double.IsFinite(value) ? Math.Clamp(value, 0, 1) : 0.8); }
 
     private void Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
@@ -80,6 +87,9 @@ public sealed class AppSettings : INotifyPropertyChanged
             settings.Volume = loaded.Volume;
             settings.ImagePinned = loaded.ImagePinned;
             settings.ImageStripOpen = loaded.ImageStripOpen;
+            settings.VideoPinned = loaded.VideoPinned;
+            settings.VideoVolume = loaded.VideoVolume;
+            settings.VideoMuted = loaded.VideoMuted;
         }
         catch (Exception exception)
         {
